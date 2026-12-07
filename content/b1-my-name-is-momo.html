@@ -1776,7 +1776,7 @@ button.md-main:hover{color:#111}
         const BR_MARK = /\s*\(줄바꿈\)\s*/; // 대사 kor·제목 안의 '(줄바꿈)' 표시
         const brMark = (t) => String(t == null ? '' : t).split(BR_MARK).join('\n'); // 인쇄용: 항상 줄바꿈
         const korPlain = (t) => String(t == null ? '' : t).split(BR_MARK).join(' '); // 받아쓰기·비교용: 공백으로
-        const HOME_TAGS = ["동화", "공감"];
+        const HOME_TAGS = ["동화", "일상"];
         const HOME_SERIES_BADGE = "";
         // 낭독 오디오를 붙이려면 그 읽기 자료에 audio:{ src:'https://openkoreanlearninglab.github.io/hub/assets/audio/<파일명>.m4a', label:'본문 낭독' } 을 넣는다(없으면 플레이어 없음).
         const READING_DATA = [];
