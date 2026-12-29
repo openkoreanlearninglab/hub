@@ -72,7 +72,7 @@ self.onmessage=async e=>{const d=e.data;try{
    예) recorded: ['a2plus-comfort-food'], levels: ['a1', 'a2plus'] */
 const RULES = {
   off: [],
-  recorded: [],
+  recorded: ['a2plus-small-talk'],
   on: [],
   levels: [],       // 'a1' 'a1plus' 'a2' 'a2plus' 'b1' 'b1plus' 'b2' 'b2plus' 'c1' 'c1plus' 'c2'
   all: false,       // 나머지 모두 Supertonic 켜기
