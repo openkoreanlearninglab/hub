@@ -452,31 +452,45 @@ function createSayListen(o){
     var s = state.sess, c = curCard(); if(!s || !c || !SR) return;
     stopNative(); dropTake();
     try{ if(recog) recog.abort(); }catch(_){}
-    recog = new SR();
-    recog.lang = 'ko-KR'; recog.interimResults = false; recog.maxAlternatives = 5; recog.continuous = false;
-    var got = false;
-    recog.onresult = function(e){
-      got = true;
-      var alts = [], r = e.results && e.results[0], i;
-      if(r){ for(i=0;i<r.length;i++){ alts.push(r[i].transcript); } }
+    var r = recog = new SR();
+    r.lang = 'ko-KR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
+    /* 크롬은 말하는 도중에도 결과를 보낸다("늦 → 늦잠 → …"). 첫 결과로 판정하지 않고, 같은 문장이 들리거나 말이 멈출 때까지 모은다(2026-12-29) */
+    var got = false, heard = [], last = '', quiet = 0, limit = setTimeout(judge, 15000);
+    function judge(){
+      if(got || recog!==r) return; got = true; clearTimeout(quiet); clearTimeout(limit);
+      try{ r.abort(); }catch(_){}
       var bt = backText(c), full = normKo(bt.ko), verb = normKo(bt.hl), res = 'try';
-      alts.forEach(function(a){ var n = normKo(a); if(n===full) res='match'; else if(res!=='match' && verb && n.indexOf(verb)>=0) res='close'; });
-      s.asr = res; refreshTools();
-      if(res==='match') setStatus(T('맞아요! 같은 문장으로 들렸어요.', 'Match — it was understood as the same sentence.'), 'ok');
-      else if(res==='close') setStatus(T('거의 맞았어요. 중요한 말은 맞아요. 다시 듣고 나머지를 비교하세요.', 'Close — the verb was right. Listen again and compare the rest.'), 'ok');
-      else setStatus(T('다른 문장으로 들렸어요. 듣고 다시 해 보세요.', 'Not recognized as this sentence. Listen and try again.'), 'no');
+      heard.forEach(function(a){ var n = normKo(a); if(n===full) res='match'; else if(res!=='match' && verb && n.indexOf(verb)>=0) res='close'; });
+      var ko = heard.some(function(a){ return /[가-힣]/.test(a); });
+      var said = T('들린 말: ', 'Heard: ')+(last || heard[0] || '').replace(/\s+/g,' ').trim();   /* 맞지 않았을 때 무엇으로 들렸는지 보여 준다 */
+      s.asr = ko ? res : 'idle'; refreshTools();
+      if(!ko) setStatus(heard.length ? T('한국어로 잘 안 들렸어요. 다시 말해 보세요.', 'That did not come through as Korean. Please try again.') : T('소리가 안 들렸어요. 다시 해 보세요.', 'No speech heard. Try again.'), 'no');
+      else if(res==='match') setStatus(T('맞아요! 같은 문장으로 들렸어요.', 'Match — it was understood as the same sentence.'), 'ok');
+      else if(res==='close') setStatus(T('거의 맞았어요. 중요한 말은 맞아요. 다시 듣고 나머지를 비교하세요.', 'Close — the verb was right. Listen again and compare the rest.')+' '+said, 'ok');
+      else setStatus(T('다른 문장으로 들렸어요. 듣고 다시 해 보세요.', 'Not recognized as this sentence. Listen and try again.')+' '+said, 'no');
+    }
+    r.onresult = function(e){
+      if(got || recog!==r || !e.results) return;
+      var list = [], join = '', i, k;
+      for(i=0;i<e.results.length;i++){ if(!e.results[i] || !e.results[i][0]) continue; join += ' '+e.results[i][0].transcript; for(k=0;k<e.results[i].length;k++) list.push(e.results[i][k].transcript); }
+      heard = heard.concat(join ? [join] : [], list);
+      var full = normKo(backText(c).ko);
+      if(heard.some(function(a){ return normKo(a)===full; })){ judge(); return; }
+      if(join!==last){ last = join; clearTimeout(quiet); quiet = setTimeout(judge, 1800); }   /* 같은 결과가 되풀이되면 시간을 다시 재지 않는다 */
     };
-    recog.onerror = function(e){
-      got = true; s.asr='idle'; refreshTools();
+    r.onerror = function(e){
+      if(got || recog!==r) return;
+      if(e && e.error==='no-speech' && heard.length){ judge(); return; }
+      got = true; clearTimeout(quiet); clearTimeout(limit); s.asr='idle'; refreshTools();
       var m = (e && e.error==='not-allowed') ? T('마이크 사용이 막혀 있어요.', 'Microphone permission was blocked.')
             : (e && e.error==='no-speech') ? T('소리가 안 들렸어요. 다시 해 보세요.', 'No speech heard. Try again.')
             : (e && e.error==='network') ? T('발음 확인은 인터넷이 필요해요.', 'Speech check needs an internet connection.')
             : T('지금은 발음 확인을 쓸 수 없어요.', 'Speech check is not available right now.');
       setStatus(m, 'no');
     };
-    recog.onend = function(){ if(!got && state.sess){ state.sess.asr='idle'; refreshTools(); setStatus(T('소리가 안 들렸어요. 다시 해 보세요.', 'No speech heard. Try again.'), 'no'); } };
-    try{ recog.start(); s.asr='listen'; refreshTools(); setStatus(T('듣고 있어요. 문장을 말하세요.', 'Listening… say the sentence.'), ''); }
-    catch(_){ s.asr='idle'; setStatus(T('지금은 발음 확인을 쓸 수 없어요.', 'Speech check is not available right now.'), 'no'); }
+    r.onend = function(){ if(!got && recog===r && state.sess) judge(); };
+    try{ r.start(); s.asr='listen'; refreshTools(); setStatus(T('듣고 있어요. 문장을 말하세요.', 'Listening… say the sentence.'), ''); }
+    catch(_){ got = true; clearTimeout(limit); s.asr='idle'; setStatus(T('지금은 발음 확인을 쓸 수 없어요.', 'Speech check is not available right now.'), 'no'); }
   }
   function stopAsr(){ kwCall('stop'); try{ if(recog) recog.abort(); }catch(_){} recog=null; if(state.sess) state.sess.asr='idle'; }
 
