@@ -18,10 +18,16 @@ if (location.hostname === STAT.host && !document.querySelector('script[data-goat
   document.head.appendChild(s);
 }
 
-/* 수업자료 버튼 모양: 시작 화면 카드의 '학습하기 · Study'와 같은 회색 굵은 글자. 테두리 없이 위에 가는 선만 두고, 마우스를 올리면 검은 밑줄 */
+/* 수업자료 버튼 모양: 시작 화면 카드의 '학습하기 · Study'와 같은 회색 굵은 글자. 테두리 없이 위에 가는 선만 두고, 마우스를 올리면 검은 밑줄.
+   플래시카드: '사용 방법'과 같은 작은 밑줄 글자. 첫 화면(section.home)과 끝 화면(section.sum)에서만 보인다 */
 const CSS = `.okll-italki-slot:not([data-kind]):not(:empty){width:100%;max-width:36rem;padding-top:26px;border-top:1px solid #f3f4f6;text-align:center}
 .okll-italki-slot:not([data-kind]) .okll-italki{display:inline-block;padding-bottom:2px;border-bottom:1px solid transparent;font-size:13px;font-weight:700;color:#6b7280;text-decoration:none;transition:color .2s,border-color .2s}
-.okll-italki-slot:not([data-kind]) .okll-italki:hover,.okll-italki-slot:not([data-kind]) .okll-italki:focus-visible{color:#111;border-bottom-color:#111;outline:none}`;
+.okll-italki-slot:not([data-kind]) .okll-italki:hover,.okll-italki-slot:not([data-kind]) .okll-italki:focus-visible{color:#111;border-bottom-color:#111;outline:none}
+.okll-italki-slot[data-kind="flashcard"]{display:none;text-align:center;padding:0 1rem 2.5rem}
+main:has(section.home) ~ .okll-italki-slot[data-kind="flashcard"],main:has(section.sum) ~ .okll-italki-slot[data-kind="flashcard"]{display:block}
+.okll-italki-slot[data-kind="flashcard"] .okll-italki{font-size:.8rem;color:#6b7280;text-decoration:underline;text-decoration-color:#d1d5db;text-underline-offset:4px}
+.okll-italki-slot[data-kind="flashcard"] .okll-italki:hover{color:#111;text-decoration-color:#111}
+@media print{.okll-italki-slot{display:none!important}}`;
 if (!document.getElementById('okll-site-css')) { const c = document.createElement('style'); c.id = 'okll-site-css'; c.textContent = CSS; document.head.appendChild(c); }
 
 /* 자리(.okll-italki-slot)에 버튼을 넣는다. data-kind="flashcard"면 플래시카드용 글자 링크 */
