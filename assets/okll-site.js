@@ -18,6 +18,12 @@ if (location.hostname === STAT.host && !document.querySelector('script[data-goat
   document.head.appendChild(s);
 }
 
+/* 수업자료 버튼 모양: 시작 화면 카드의 '학습하기 · Study'와 같은 회색 굵은 글자. 테두리 없이 위에 가는 선만 두고, 마우스를 올리면 검은 밑줄 */
+const CSS = `.okll-italki-slot:not([data-kind]):not(:empty){width:100%;max-width:36rem;padding-top:26px;border-top:1px solid #f3f4f6;text-align:center}
+.okll-italki-slot:not([data-kind]) .okll-italki{display:inline-block;padding-bottom:2px;border-bottom:1px solid transparent;font-size:13px;font-weight:700;color:#6b7280;text-decoration:none;transition:color .2s,border-color .2s}
+.okll-italki-slot:not([data-kind]) .okll-italki:hover,.okll-italki-slot:not([data-kind]) .okll-italki:focus-visible{color:#111;border-bottom-color:#111;outline:none}`;
+if (!document.getElementById('okll-site-css')) { const c = document.createElement('style'); c.id = 'okll-site-css'; c.textContent = CSS; document.head.appendChild(c); }
+
 /* 자리(.okll-italki-slot)에 버튼을 넣는다. data-kind="flashcard"면 플래시카드용 글자 링크 */
 export function fill(root) {
   (root || document).querySelectorAll('.okll-italki-slot').forEach(el => {
@@ -25,7 +31,7 @@ export function fill(root) {
     if (el.firstChild || !ITALKI[kind]) return;
     const a = document.createElement('a');
     a.href = ITALKI.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.className = 'okll-italki' + (kind === 'lesson' ? ' gdoc-s1-btn' : '');
+    a.className = 'okll-italki';
     a.textContent = ITALKI.text + ' ';
     const m = document.createElement('span'); m.setAttribute('aria-hidden', 'true'); m.style.cssText = 'font-size:11px;opacity:.65'; m.textContent = '↗'; a.appendChild(m);
     a.addEventListener('click', () => {
