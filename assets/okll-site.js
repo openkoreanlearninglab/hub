@@ -1,0 +1,36 @@
+/* OpenKoreanLearningLab 수업자료·플래시카드가 함께 쓰는 파일 (2026-12-30): italki 버튼 + 방문 통계(GoatCounter)
+   원본은 Claude 폴더의 site-link/okll-site.js, 웹에서 쓰는 사본은 hub/assets/okll-site.js. 고치면 둘을 같게 맞춘다.
+   버튼의 주소·문구·켜고 끄기는 아래 ITALKI 한 곳에서 정한다. 이 파일만 고쳐 hub에 Push하면 모든 자료에 반영된다.
+   이 파일을 불러오지 못해도 버튼만 없고 수업 화면은 그대로다. */
+export const ITALKI = {
+  lesson: true,        // 수업자료 시작 화면의 버튼
+  flashcard: true,     // 플래시카드 첫 화면·끝 화면의 글자 링크
+  url: 'https://www.italki.com/teacher/3553151',   // /ko, /en을 넣지 않는다 — italki가 학습자의 언어에 맞는 화면으로 보낸다
+  text: "Visit Sangbin's italki profile",
+};
+const STAT = { host: 'openkoreanlearninglab.github.io', to: 'https://openkoreanlearninglab.goatcounter.com/count', file: 'goatcounter-count-v2.7.0.js' };
+const page = () => (location.pathname.split('/').pop() || 'lesson').replace(/\.html?$/i, '');
+
+/* 방문 통계: 웹(hub)에서만 불러온다. 내 컴퓨터에서 열면 아무것도 하지 않는다 */
+if (location.hostname === STAT.host && !document.querySelector('script[data-goatcounter]')) {
+  const s = document.createElement('script');
+  s.async = true; s.dataset.goatcounter = STAT.to; s.src = new URL(STAT.file, import.meta.url).href;
+  document.head.appendChild(s);
+}
+
+/* 자리(.okll-italki-slot)에 버튼을 넣는다. data-kind="flashcard"면 플래시카드용 글자 링크 */
+export function fill(root) {
+  (root || document).querySelectorAll('.okll-italki-slot').forEach(el => {
+    const kind = el.dataset.kind === 'flashcard' ? 'flashcard' : 'lesson';
+    if (el.firstChild || !ITALKI[kind]) return;
+    const a = document.createElement('a');
+    a.href = ITALKI.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.className = 'okll-italki' + (kind === 'lesson' ? ' gdoc-s1-btn' : '');
+    a.textContent = ITALKI.text + ' ';
+    const m = document.createElement('span'); m.setAttribute('aria-hidden', 'true'); m.style.cssText = 'font-size:11px;opacity:.65'; m.textContent = '↗'; a.appendChild(m);
+    a.addEventListener('click', () => {
+      try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click-italki-' + kind + '-' + page(), title: 'italki profile button (' + kind + ')', event: true }); } catch (_) {}
+    });
+    el.appendChild(a);
+  });
+}
