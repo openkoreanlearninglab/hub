@@ -708,6 +708,7 @@
     upint:       { ko:'중고급', en:'Upper-Intermediate', code:'B2+ – C1' },
     advanced:    { ko:'고급',   en:'Advanced',           code:'C1+ – C2' }
   };
+  // 첫 화면은 모든 글이 병기라 늘 한국어·영어를 함께 적는다. 자료 목록 맨 아래(footer)의 같은 버튼은 언어 설정을 따른다(2026-12-30)
   var italkiBtn = '<a class="italki" href="'+ITALKI+'" target="_blank" rel="noopener noreferrer">1:1 수업 신청 · Book a lesson '+ARROW+'</a>';
   function gateHTML(){
     var cards = Object.keys(GATE_BANDS).map(function(key){
@@ -787,7 +788,7 @@
       + '<div class="tags">'+tagBtns+'</div><div class="nav-sel nav-sel-tag">'+tagSelectHTML()+'</div>'
       + '<div class="pad" id="list">'+listHTML()+'</div>'
       + '</div>'
-      + '<footer><a class="italki" href="'+ITALKI+'" target="_blank" rel="noopener noreferrer">1:1 수업 신청 · Book a lesson '+ARROW+'</a>'
+      + '<footer><a class="italki" href="'+ITALKI+'" target="_blank" rel="noopener noreferrer">1:1 수업 신청'+(sec()?' · Book a lesson':'')+' '+ARROW+'</a>'
       + '<div class="copy">© 2025–2026 Sangbin Lee (OpenKoreanLearningLab)</div></footer>';
 
     var inp = document.getElementById('search');
