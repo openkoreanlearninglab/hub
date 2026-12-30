@@ -1,10 +1,13 @@
-/* 플래시카드 '키워드 말하기' — 버전 v3 · 2026-12-29 (다른 언어로 받아 적은 결과 버리기 · 더 빨리 끝내기 · near에 + 쓰기)
+/* 플래시카드 '키워드 말하기' — 버전 v5 · 2026-12-30 (시제 안내 tense)
    앞면의 그림을 보고 말하면, 키워드를 떠올렸는지만 알려 준다. 발음·문법·문장 전체는 보지 않는다.
    쓰는 곳: _template-flashcard-say-listen.html, _template-universal.html 과 그것으로 만든 모든 자료(카드에 keys가 있을 때만).
    원본은 Claude 폴더의 flashcard-keyword/, 학습자가 쓰는 것은 hub의 assets/flashcard-keyword.js — 두 파일은 늘 같아야 한다.
    이 파일만 고쳐 hub에 Push하면 모든 자료에 반영된다. 끄려면 ON을 false로 바꾼다.
    카드 데이터: keys:[{ w:'연락', m:['연락'] }]  w = 화면에 보여 줄 말, m = 하나라도 들리면 되는 꼴(없으면 w). 항목이 둘이면 둘 다 들려야 한다.
                 near:['전화','약속+지켜']       키워드는 아니지만 그림에 맞는 말. +로 이으면 둘 다 들려야 한다. 키워드를 하나만 말했을 때도 이것이 먼저다
+                hear:{ '새끼':'세 끼' }          (선택) 그 카드에서만, 소리가 같아서 잘못 받아 적은 말을 바꿔 판정하고 화면에도 바꾼 말을 보여 준다
+                keys의 tense: 'past'|'future'|'now'  (선택) 그림의 달력 등으로 시제가 정해지는 카드에서 시제를 나타내는 항목에 넣는다.
+                  { w:'갔어요', m:['갔','했'], tense:'past' }  다른 키워드는 다 말했는데 이 항목만 없으면 "하나 더 있어요" 대신 시제 힌트를 보여 준다
    템플릿이 부르는 이름(바꾸지 않는다): create(api) → { front, back, home, intro, act, stop } */
 const ON = true;
 
@@ -35,7 +38,8 @@ export function create(api) {
       if (hit.length > best.hit.length || (hit.length && hit.length === best.hit.length && !same(best.text) && same(a))) best = { hit, text: a };
     }
     const near = best.hit.length < c.keys.length && alts.some(a => (c.near || []).some(w => w.split('+').every(x => norm(a).includes(norm(x)))));
-    return { text: best.text, hit: best.hit.map(k => k.w), ok: best.hit.length === c.keys.length, near };
+    const miss = c.keys.filter(k => !best.hit.includes(k)), tense = best.hit.length && miss.length === 1 && miss[0].tense || '';
+    return { text: best.text, hit: best.hit.map(k => k.w), ok: best.hit.length === c.keys.length, near, tense };
   }
   /* 듣기. 브라우저마다 결과를 보내는 방법이 다르다: 말하는 도중에 '가 → 가고 → 가고 있어요'처럼 중간 결과를 보내기도 하고(크롬),
      한 문장을 여러 조각으로 나누거나 너무 일찍 끝내기도 한다. 그래서 첫 결과로 판정하지 않고, 말이 QUIET 동안 멈출 때까지 모은다. */
@@ -51,6 +55,7 @@ export function create(api) {
     const broken = () => T('지금은 말하기를 쓸 수 없어요.', 'Speaking is not available right now.');
     const t0 = Date.now(), raw = [];
     let sr = null, kor = '', shown = null, before = [], now = [], again = 0, quiet = 0, last = 0, longest = 0, ending = false;
+    const fix = t => Object.entries(c.hear || {}).reduce((o, [a, b]) => o.split(a).join(b), t);
     const off = () => { clearTimeout(quiet); clearTimeout(last); clearTimeout(longest); const r = sr; sr = null; if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (_) {} } };
     /* 조각을 이어 한 문장으로. 앞 조각을 되풀이하며 길어지는 브라우저(안드로이드)에서는 긴 것만 남긴다 */
     const join = k => [...before, ...now].map(x => x[k] || x[0]).reduce((o, t) => { if (o.length && norm(t).startsWith(norm(o[o.length - 1]))) o.pop(); o.push(t.trim()); return o; }, []).join(' ').trim();
@@ -76,7 +81,7 @@ export function create(api) {
       r.lang = 'ko-KR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
       r.onresult = e => {
         if (r !== sr) return;
-        now = Array.from(e.results || [], q => Array.from(q, x => x.transcript || '')).filter(q => q.length);
+        now = Array.from(e.results || [], q => Array.from(q, x => fix(x.transcript || ''))).filter(q => q.length);
         const fin = Array.from(e.results || []).every(q => q.isFinal !== false), t = join(0);
         if (korean(t)) kor = t;
         const same = t === shown, found = check(c, alts()).ok; shown = t;
@@ -104,6 +109,20 @@ export function create(api) {
     try { listen(); } catch (_) { fail(broken()); }
   }
 
+  /* 시제만 다를 때의 안내. 문장을 끝까지 말하지 않았으면 끝까지 말해 보라고 한다.
+     '내년에 중국에 가요'처럼 현재형으로 앞일을 말하는 것은 맞는 말이므로 틀렸다고 하지 않는다 */
+  const PAST = /[갔왔했봤탔었았였났녔렸]/;
+  function tenseMsg(v) {
+    const n = norm(v.text), whole = /(요|니다|다|야|어|아|가|해)$/.test(n), k = v.tense;
+    const hint = { past: T('그림은 <b>지난 일</b>을 나타내요. 힌트: -았어요/었어요', 'The picture shows something in <b>the past</b>. Hint: -았어요/었어요'),
+      future: T('그림은 <b>앞으로 할 일</b>을 나타내요. 힌트: -(으)ㄹ 거예요', 'The picture shows <b>a future plan</b>. Hint: -(으)ㄹ 거예요'),
+      now: T('그림은 <b>지금</b>을 나타내요. 힌트: 이에요/예요', 'The picture shows <b>now</b>. Hint: 이에요/예요') }[k] || '';
+    const ask = !whole ? T('문장을 끝까지 말해 보세요.', 'Now say the whole sentence.')
+      : k === 'future' && !PAST.test(n) ? T('그렇게도 말할 수 있어요! 이번에는 미래 시제로 바꿔서 말해 볼까요?', 'You can say it that way, too! Now try it in the future tense.')
+      : T('시제를 바꿔서 다시 말해 보세요.', 'Change the tense and try again.');
+    return `<p class="res">${T('키워드를 떠올렸어요: ', 'You found the keyword: ')}<span lang="ko">${esc(v.hit.join(', '))}</span><br>${ask}</p><p>${hint}</p>`;
+  }
+
   const btn = (act, t, on) => `<button type="button" class="tool${on ? ' on' : ''}" data-act="kw-${act}">${t}</button>`;
   const heard = (label, t) => `<p class="heard">${label}<span lang="ko">${esc(t)}</span></p>`;
   function front(c, u) {
@@ -114,6 +133,7 @@ export function create(api) {
     if (!on && v) {
       h += v.ok ? `<p class="res ok">${T('키워드를 떠올렸어요!', 'You found the keyword!')} <span lang="ko">${esc(v.hit.join(', '))}</span></p>`
         : v.near ? `<p class="res ok">${T('그렇게도 말할 수 있어요!', 'You can say it that way, too!')}</p><p>${T('이 카드에는 다른 키워드가 있어요. 떠올려 볼까요?', 'This card has a different keyword. Can you think of it?')}</p>`
+        : v.tense ? tenseMsg(v)
         : v.hit.length ? `<p class="res">${T('키워드를 하나 찾았어요: ', 'You found one keyword: ')}<span lang="ko">${esc(v.hit.join(', '))}</span><br>${T('하나 더 있어요. 그림을 다시 보세요.', 'There is one more. Look at the picture again.')}</p>`
         : `<p class="res">${T('키워드는 아직 안 나왔어요. 그림을 다시 보세요.', 'Not the keyword yet. Look at the picture again.')}</p>`;
       h += heard(T('이렇게 들렸어요: ', 'We heard: '), v.text);
