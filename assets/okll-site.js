@@ -6,7 +6,7 @@ export const ITALKI = {
   lesson: true,        // 수업자료 시작 화면의 버튼
   flashcard: true,     // 플래시카드 첫 화면·끝 화면의 글자 링크
   url: 'https://www.italki.com/teacher/3553151',   // /ko, /en을 넣지 않는다 — italki가 학습자의 언어에 맞는 화면으로 보낸다
-  text: "Visit Sangbin's italki profile",
+  text: '1:1 수업 신청 · Book a lesson',
 };
 const STAT = { host: 'openkoreanlearninglab.github.io', to: 'https://openkoreanlearninglab.goatcounter.com/count', file: 'goatcounter-count-v2.7.0.js' };
 const page = () => (location.pathname.split('/').pop() || 'lesson').replace(/\.html?$/i, '');
