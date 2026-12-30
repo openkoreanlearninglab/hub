@@ -155,6 +155,8 @@
     .thumb{ width:108px; min-height:78px; }
   }
 </style>
+<!-- 방문·italki 버튼 클릭 집계 (GoatCounter v2.7.0, assets에 고정 사본) -->
+<script data-goatcounter="https://openkoreanlearninglab.goatcounter.com/count" async src="assets/goatcounter-count-v2.7.0.js"></script>
 </head>
 <body>
 <div id="app" role="main">
@@ -793,6 +795,8 @@
   }
 
   app.addEventListener('click', function(e){
+    var itk = e.target.closest('a.italki');
+    if(itk){ try{ if(window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click-italki-' + (state.view==='gate' ? 'gate' : 'footer'), title: 'italki profile button', event: true }); }catch(_e){} }
     var band = e.target.closest('[data-band]');
     if(band){ var bd=band.getAttribute('data-band'); saveChoice(bd); state.entryBand=bd; state.group=bd; state.view='app'; state.level='all'; state.tag='전체'; state.q=''; state.page=1; state.itemsToShow=12; window.scrollTo(0,0); render(); return; }
     var home = e.target.closest('[data-home]');
