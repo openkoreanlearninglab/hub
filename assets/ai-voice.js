@@ -75,7 +75,7 @@ const RULES = {
   recorded: ['a2plus-small-talk'],
   on: [],
   levels: [],       // 'a1' 'a1plus' 'a2' 'a2plus' 'b1' 'b1plus' 'b2' 'b2plus' 'c1' 'c1plus' 'c2'
-  all: false,       // 나머지 모두 Supertonic 켜기
+  all: true,        // 나머지 모두 Supertonic 켜기 (2027-01-01 사용자 결정으로 켬)
 };
 export function allowed(name, rules) {   // → { rec: ①, sup: ② }
   const r = rules || RULES, lv = (/^(a1|a2|b1|b2|c1|c2)(plus)?(?=-)/.exec(name) || [''])[0];
