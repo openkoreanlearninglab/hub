@@ -144,7 +144,7 @@
   @media(max-width:1024px){ .groups{ display:none; } .nav-sel-group{ display:block; } }
   @media(max-width:640px){
     .chips{ display:none; } .tags{ display:none; }
-    .nav-sel-level{ display:block; } .nav-sel-tag{ display:block; }
+    .nav-sel-level{ display:block; } .nav-sel-tag{ display:block; margin-bottom:22px; }
     .card h3{ font-size:14.5px; }
     .card .en{ font-size:11px; }
     .hero h1{ font-size:25px; }
@@ -155,7 +155,7 @@
     .thumb{ width:108px; min-height:78px; }
   }
 </style>
-<!-- 방문·italki 버튼 클릭 집계 (GoatCounter v2.7.0, assets에 고정 사본) -->
+<!-- 방문·버튼 클릭 집계 (GoatCounter v2.7.0, assets에 고정 사본) -->
 <script data-goatcounter="https://openkoreanlearninglab.goatcounter.com/count" async src="assets/goatcounter-count-v2.7.0.js"></script>
 </head>
 <body>
@@ -795,26 +795,32 @@
     if(inp && state.q){ inp.focus(); inp.setSelectionRange(state.q.length, state.q.length); }
   }
 
+  // 클릭 집계: 무엇을 눌렀는지만 센다. 검색창은 한 번 들어와서 썼는지만 세고, 검색한 낱말은 보내지 않는다(2027-01-01)
+  function hit(name, title){ try{ if(window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click-' + name, title: title, event: true }); }catch(_e){} }
+  function tagKey(t){ return ((I18N.en && (I18N.en['tag_'+t] || I18N.en['ser_'+t])) || t).replace(/[^0-9A-Za-z\uAC00-\uD7A3+]+/g,'-'); }
+  var searchCounted = false;
   app.addEventListener('click', function(e){
     var itk = e.target.closest('a.italki');
-    if(itk){ try{ if(window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click-italki-' + (state.view==='gate' ? 'gate' : 'footer'), title: 'italki profile button', event: true }); }catch(_e){} }
+    if(itk) hit('italki-' + (state.view==='gate' ? 'gate' : 'footer'), 'italki profile button');
+    var cd = e.target.closest('a.card');
+    if(cd){ var ct = cd.querySelector('h3'); hit('hub-card-' + cd.getAttribute('href').split(/[?#]/)[0].replace(/\/+$/,'').split('/').pop().replace(/\.html$/,''), '카드: ' + (ct ? ct.textContent : '')); }
     var band = e.target.closest('[data-band]');
-    if(band){ var bd=band.getAttribute('data-band'); saveChoice(bd); state.entryBand=bd; state.group=bd; state.view='app'; state.level='all'; state.tag='전체'; state.q=''; state.page=1; state.itemsToShow=12; window.scrollTo(0,0); render(); return; }
+    if(band){ var bd=band.getAttribute('data-band'); hit('hub-gate-'+bd, '첫 화면 레벨대: '+GATE_BANDS[bd].ko); saveChoice(bd); state.entryBand=bd; state.group=bd; state.view='app'; state.level='all'; state.tag='전체'; state.q=''; state.page=1; state.itemsToShow=12; window.scrollTo(0,0); render(); return; }
     var home = e.target.closest('[data-home]');
     if(home){ state.view='gate'; window.scrollTo(0,0); render(); return; }
     var ent = e.target.closest('[data-enter]');
-    if(ent){ saveChoice('all'); state.view='app'; state.group='all'; state.level='all'; state.tag='최신'; state.page=1; state.itemsToShow=12; window.scrollTo(0,0); render(); return; }
+    if(ent){ hit('hub-gate-all', '첫 화면: 전체 보기'); saveChoice('all'); state.view='app'; state.group='all'; state.level='all'; state.tag='최신'; state.page=1; state.itemsToShow=12; window.scrollTo(0,0); render(); return; }
     var setlang = e.target.closest('[data-setlang]');
-    if(setlang){ state.lang = setlang.getAttribute('data-setlang'); state.langOpen=false; render(); return; }
+    if(setlang){ state.lang = setlang.getAttribute('data-setlang'); hit('hub-lang-'+state.lang, '언어: '+setlang.textContent); state.langOpen=false; render(); return; }
     var langbtn = e.target.closest('#lang-btn');
     if(langbtn){ state.langOpen = !state.langOpen; render(); return; }
     var wasOpen = state.langOpen; state.langOpen = false;
     var grp = e.target.closest('[data-group]');
-    if(grp){ state.group = grp.getAttribute('data-group'); state.level='all'; state.tag='전체'; state.page=1; state.itemsToShow=12; render(); return; }
+    if(grp){ state.group = grp.getAttribute('data-group'); hit('hub-group-'+state.group, '레벨대: '+GROUPS[state.group].ko); state.level='all'; state.tag='전체'; state.page=1; state.itemsToShow=12; render(); return; }
     var lv = e.target.closest('[data-level]');
-    if(lv){ state.level = lv.getAttribute('data-level'); state.tag='전체'; state.page=1; state.itemsToShow=12; render(); return; }
+    if(lv){ state.level = lv.getAttribute('data-level'); hit('hub-level-'+state.level, '레벨: '+state.level); state.tag='전체'; state.page=1; state.itemsToShow=12; render(); return; }
     var tg = e.target.closest('[data-tag]');
-    if(tg){ state.tag = tg.getAttribute('data-tag'); state.page=1; state.itemsToShow=12; render(); return; }
+    if(tg){ state.tag = tg.getAttribute('data-tag'); hit('hub-tag-'+tagKey(state.tag), '태그: '+state.tag); state.page=1; state.itemsToShow=12; render(); return; }
     var more = e.target.closest('#load-more');
     if(more){ state.itemsToShow+=12; var le=document.getElementById('list'); if(le) le.innerHTML=listHTML(); return; }
     var pg = e.target.closest('[data-page]');
@@ -823,6 +829,7 @@
   });
   app.addEventListener('input', function(e){
     if(e.target.id==='search'){
+      if(!searchCounted){ searchCounted = true; hit('hub-search', '검색창 사용'); }
       state.q = e.target.value; state.page=1; state.itemsToShow=12;
       var listEl = document.getElementById('list');
       if(listEl) listEl.innerHTML = listHTML();
@@ -832,9 +839,9 @@
     var ns = e.target.getAttribute && e.target.getAttribute('data-navsel');
     if(!ns) return;
     var v = e.target.value;
-    if(ns==='group'){ state.group=v; state.level='all'; state.tag='전체'; }
-    else if(ns==='level'){ state.level=v; state.tag='전체'; }
-    else if(ns==='tag'){ state.tag=v; }
+    if(ns==='group'){ hit('hub-group-'+v, '레벨대: '+GROUPS[v].ko); state.group=v; state.level='all'; state.tag='전체'; }
+    else if(ns==='level'){ hit('hub-level-'+v, '레벨: '+v); state.level=v; state.tag='전체'; }
+    else if(ns==='tag'){ hit('hub-tag-'+tagKey(v), '태그: '+v); state.tag=v; }
     state.page=1; state.itemsToShow=12; render();
   });
   app.addEventListener('error', function(e){
